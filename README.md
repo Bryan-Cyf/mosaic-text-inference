@@ -1,97 +1,94 @@
-# Mosaic Text Inference
+<p align="center">
+  <a href="#preview">
+    <img width="100" src="docs/assets/logo.png" alt="Mosaic Text Inference logo" />
+  </a>
+</p>
 
-**通用马赛克文字识别与推断** · 通过马赛克逆向分析和字形匹配，推断图片中被方块马赛克遮挡的中文。
+<h1 align="center">Mosaic Text Inference</h1>
 
-[English](README.en.md) · [下载 Skill](https://github.com/Bryan-Cyf/mosaic-text-inference/releases/latest) · [校准指南](skills/mosaic-text-inference/references/matching.md) · [贡献指南](CONTRIBUTING.md)
+<p align="center">
+  <b>Infer pixelated Chinese text in images with local glyph matching</b>
+</p>
 
-[![Tests](https://github.com/Bryan-Cyf/mosaic-text-inference/actions/workflows/test.yml/badge.svg)](https://github.com/Bryan-Cyf/mosaic-text-inference/actions/workflows/test.yml)
-![Windows](https://img.shields.io/badge/Windows-DirectWrite-2764BC)
-![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB)
-[![MIT](https://img.shields.io/badge/License-MIT-22863A)](LICENSE)
+<p align="center">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-blue.svg" /></a>
+  <a href="https://www.python.org/"><img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-blue.svg" /></a>
+  <img alt="Platform Windows" src="https://img.shields.io/badge/Platform-Windows-lightgrey.svg" />
+  <a href="#agent-skill"><img alt="AI Coding Agent" src="https://img.shields.io/badge/AI%20Coding-Agent-6f42c1.svg" /></a>
+  <a href="https://github.com/Bryan-Cyf/mosaic-text-inference/actions/workflows/test.yml"><img alt="Tests" src="https://github.com/Bryan-Cyf/mosaic-text-inference/actions/workflows/test.yml/badge.svg" /></a>
+</p>
 
-Mosaic Text Inference 是一个可在本机运行的 Agent Skill，适用于文档、表格、网页、应用界面和聊天记录等图片。它根据色块明暗和残留笔画，搜索最符合图像的文字组合。你可以让 Codex 按版面顺序给出候选和依据，也可以用 Python 命令行复核每个区域的匹配误差。
+<p align="center">
+  <b>English</b> · <a href="README.zh-CN.md">简体中文</a>
+</p>
 
-通用流程用 `scan` 检查马赛克网格，再用 `match` 按区域匹配。它不依赖图片来自哪个应用，但需要校准字体、字号、背景和网格。`auto` 额外提供了特定微信布局的自动定位。
+<p align="center">
+  <a href="#preview">Preview</a>
+  ·
+  <a href="#quick-start">Quick Start</a>
+  ·
+  <a href="#agent-skill">Agent Skill</a>
+  ·
+  <a href="#command-reference">Command Reference</a>
+</p>
+
+A general-purpose Agent Skill and Python CLI for **inferring pixelated Chinese text in images**. It uses block colors and visible stroke fragments to rank possible readings in documents, tables, web pages, app screens and chats. The Skill instructions and result templates are in Chinese.
+
+Use `scan` and `match` for text regions from any application. Matching requires a compatible font, text layout, color calibration and block grid. The optional `auto` command supports one specific chat layout.
 
 > [!IMPORTANT]
-> 仅用于自己的图片或经授权的脱敏检查。请勿尝试获取他人的私密信息。匹配结果不能作为原文的证明。
+> Use only your own images or material you have permission to audit. The local Python tools do not make network requests. An online agent may process your uploads and tool output. Use the standalone CLI for sensitive material. Never post private screenshots in issues.
 
-## 识别效果
+## Preview
 
-### 表格字段 · 按区域匹配
+### Tables with region-based matching
 
-| 打码图片 | 原图对照 |
+| Pixelated image | Original for comparison |
 |:---:|:---:|
-| ![主题、地点、时间被马赛克覆盖的活动日程表](examples/schedule.png) | ![打码前的日程表](examples/schedule-clear.png) |
+| ![An event schedule with three pixelated fields](examples/schedule.png) | ![The original event schedule](examples/schedule-clear.png) |
 
-把每个单元格作为独立的文字区域。[参数文件](examples/schedule.json)提供字位数、坐标和色阶，未提供答案或候选词。两张图片由[日程表示例脚本](examples/make_schedule.py)生成。
+The [schedule jobs](examples/schedule.json) provide character counts, coordinates and color calibration for each cell. They contain no answers or candidate strings. Both images come from the [schedule generator](examples/make_schedule.py).
 
-| 字段 | 识别候选 | 平均绝对误差（MAE） |
+| Field | Candidate | Mean absolute error (MAE) |
 |---|---|---:|
-| 主题 | 城市摄影分享会 | 0.242 |
-| 地点 | 市图书馆报告厅 | 0.217 |
-| 时间 | 周六下午两点半 | 0.312 |
+| Topic | 城市摄影分享会 | 0.242 |
+| Venue | 市图书馆报告厅 | 0.217 |
+| Time | 周六下午两点半 | 0.312 |
 
-每个字段取 R 通道的 22 个色块。换图时需重新测量网格和字位，不能直接套用示例坐标。
+Each field uses 22 red-channel samples. Measure fresh coordinates and spacing for other images.
 
-### 聊天记录 · 自动定位气泡
+### Chat with automatic bubble detection
 
-| 打码截图 | 原图对照 |
+| Pixelated screenshot | Original for comparison |
 |:---:|:---:|
-| ![三条消息的文字被方块马赛克覆盖](examples/mosaic.png) | ![打码前的对话，约定周末在公园东门见面](examples/clear.png) |
+| ![Three messages covered by pixel blocks](examples/mosaic.png) | ![The original conversation about meeting at the park](examples/clear.png) |
 
-运行 `auto` 时只输入左图，不提供原句。右图用于核对结果。两张图均可用[演示脚本](examples/make_demo.py)在本地生成。
+The `auto` command received only the image on the left, with no candidate sentences. Use the image on the right to check the result. The [demo script](examples/make_demo.py) generates both images locally.
 
-| 消息 | 识别候选 | 平均绝对误差（MAE） |
+| Message | Candidate | Mean absolute error (MAE) |
 |---|---|---:|
 | 1 | 周末去公园吗？ | 0.231 |
 | 2 | 好呀、几点见？ | 0.226 |
 | 3 | 上午十点东门见 | 0.285 |
 
-三条消息的汉字都与原图一致。第二句原图用的是逗号，程序选了顿号。两种标点的误差只差 0.012 个色阶，复核时应保留两种读法。
+All Chinese characters matched the original in this example. The second message used a comma (`，`), while the solver favored an enumeration comma (`、`). Their errors differed by only 0.012 intensity levels. Both readings deserve consideration.
 
-本次演示使用 Windows 微软雅黑，字宽 14 像素。每条测量 22 个色块，灰色气泡取 R 通道，绿色取 G 通道。误差按 0–255 色阶计算，不能换算成识别准确率。
+This run used Microsoft YaHei on Windows with 14 px glyphs. Each message contributed 22 samples on a 0–255 scale, using the red channel for gray bubbles and green for green bubbles. MAE measures pixel differences and cannot be converted to recognition accuracy.
 
-## 技术原理
+## How it works
 
-**把候选文字按相同方式打上马赛克，再看哪句话生成的色块最接近输入图。** 这就是项目采用的逆向推断方法。
+**The solver works backward from the mosaic by simulating how each candidate would look after pixelation.** With block averaging, one 9 × 9 tile takes the mean color of 81 pixels. The characters `一` and `十` both have a horizontal stroke. On a light background, the extra vertical stroke in `十` darkens the tiles it crosses, helping the solver distinguish the two.
 
-以均值马赛克为例，一个 9 × 9 像素的方块用 81 个像素的平均颜色填充。笔画的位置仍会影响色块的明暗。比如在浅底深字的截图中，“一”和“十”都有横笔，但“十”多了一条竖笔，竖笔经过的色块也会变暗。程序利用这些差异缩小候选范围。
+1. **Grid detection.** Scan color transitions to estimate block spacing and alignment. Use the layout and visible text to establish glyph width and baseline.
+2. **Glyph rendering and area weighting.** [DirectWrite](skills/mosaic-text-inference/scripts/glyphs.py) renders 3,755 first-level GB2312 characters and punctuation by default. Each antialiased pixel contributes in proportion to its overlap with the tile.
+3. **Line search.** A 9 px tile can straddle two 14 px glyphs. The [solver](skills/mosaic-text-inference/scripts/matching.py) uses dynamic programming to combine their contributions and a KD-tree to accelerate nearest-neighbor queries. It minimizes the total squared error across the line.
+4. **Verification.** Where strokes remain visible, their pixel differences can also contribute to the score. Compare alternative readings under the same grid and flag close matches.
 
-1. **网格检测与校准**　扫描像素颜色的跳变位置，估计色块大小和起点。结合文字区域宽度、可见字形和排版，确定字距与基线。
-2. **字形渲染与面积加权**　通过 [Windows DirectWrite](skills/mosaic-text-inference/scripts/glyphs.py) 渲染候选字形，保留抗锯齿产生的灰阶。根据每个像素落入色块的面积计算加权平均值。默认搜索 3,755 个一级汉字及全角标点。
-3. **整行联合搜索**　14 像素的字宽与 9 像素的网格无法逐字对齐，同一列色块可能同时含有两个字的笔画。[匹配器](skills/mosaic-text-inference/scripts/matching.py) 用动态规划合并相邻字的贡献，并用 KD 树加速最近邻搜索，找出整行平方误差最小的组合。
-4. **候选复核**　如果遮挡边缘还露出笔画，程序可以逐像素比对，把残笔误差纳入评分。再替换容易混淆的字，检查整句误差变化，标出难以区分的位置。
+## Quick Start
 
-## 快速开始
+Full matching requires Windows, DirectWrite, Microsoft YaHei and Python 3.10+. Only grid inspection works without Windows. No fonts are shipped.
 
-完整匹配需要 **Windows、DirectWrite、微软雅黑和 Python 3.10+**。其他系统可用 `scan` 检查色块。安装依赖时请选用之后实际运行脚本的解释器。
-
-### 在 Agent 中使用
-
-安装了 Node.js 后，可通过 [Skills CLI](https://github.com/vercel-labs/skills) 安装到 Codex。
-
-```powershell
-npx skills add Bryan-Cyf/mosaic-text-inference --skill mosaic-text-inference -a codex -g
-```
-
-也可从 [Releases](https://github.com/Bryan-Cyf/mosaic-text-inference/releases/latest) 下载 `mosaic-text-inference.zip`，将整个同名文件夹解压到个人技能目录，例如 `~/.agents/skills/mosaic-text-inference/SKILL.md`。如已安装旧版，请先备份，避免在多个目录重复安装。
-
-**两种方式都需要安装 Python 依赖。** 进入安装好的 Skill 目录后运行以下命令。
-
-```powershell
-python -m pip install -r requirements.txt
-```
-
-新开会话，附上有权处理的原图，可以这样提问。
-
-> 用 $mosaic-text-inference 推断这张图里被马赛克遮住的文字，保留原有的段落和字段，标出不确定的字，逐项列出误差和依据。
-
-Agent 会先按原图结构给出推测全文，再给出编号、误差、依据三列表格。遇到同分字可保留 `〔甲／乙〕`，证据不足时显示 `□`。详见[输出约定](skills/mosaic-text-inference/references/output.md)。
-
-### 在本地复现实验
-
-无需 Agent 或模型密钥。以下命令适用于 PowerShell。
+Run the schedule example in PowerShell without an agent or a model API key.
 
 ```powershell
 git clone https://github.com/Bryan-Cyf/mosaic-text-inference.git
@@ -100,41 +97,67 @@ python -m venv .venv
 $py = ".\.venv\Scripts\python.exe"
 $skill = "skills/mosaic-text-inference"
 & $py -m pip install -r "$skill/requirements.txt"
-
-# 通用流程：先检查首个单元格的色块间隔，再按三个字段分别匹配
-& $py "$skill/scripts/mosaic.py" scan examples/schedule.png --box 122 59 221 77
 & $py "$skill/scripts/mosaic.py" match examples/schedule.png --jobs examples/schedule.json
+```
 
-# 聊天示例：自动定位深色气泡，不提供候选句
+## Agent Skill
+
+With Node.js installed, use the [Skills CLI](https://github.com/vercel-labs/skills) to add the skill to Codex.
+
+```powershell
+npx skills add Bryan-Cyf/mosaic-text-inference --skill mosaic-text-inference -a codex -g
+```
+
+Alternatively, download the [release ZIP](https://github.com/Bryan-Cyf/mosaic-text-inference/releases/latest) and extract it into your agent's skills directory. Keep the outer folder so the entry point is at `~/.agents/skills/mosaic-text-inference/SKILL.md`.
+
+For either installation method, run the following command **inside the installed skill directory** using the interpreter your agent will call.
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+Start a new session, attach an image you have permission to analyze and try this prompt.
+
+> Use $mosaic-text-inference to infer the pixelated text in this image. Preserve the reading order and field labels. Mark ambiguities and report the error for each region.
+
+## Command Reference
+
+The commands below reuse `$py` and `$skill` from [Quick Start](#quick-start).
+
+**Inspect block spacing in a region**
+
+```powershell
+& $py "$skill/scripts/mosaic.py" scan examples/schedule.png --box 122 59 221 77
+```
+
+**Match text in individual table cells**
+
+```powershell
+& $py "$skill/scripts/mosaic.py" match examples/schedule.png --jobs examples/schedule.json
+```
+
+**Detect dark chat bubbles automatically**
+
+```powershell
 & $py "$skill/scripts/mosaic.py" auto examples/mosaic.png
+```
 
-# 用固定网格复核两种标点。第二条结果的 ranked 包含各自误差
+**Compare two punctuation marks on the same grid**
+
+```powershell
 & $py "$skill/scripts/mosaic.py" match examples/mosaic.png --jobs examples/jobs.json
 ```
 
-脚本向标准输出写 JSON，每张图一行。`auto` 和 `scan` 可以传入多张图。`match` 接受同一张图的多个任务。坐标从左上角开始，区间不含右、下边界。参见[表格参数](examples/schedule.json)和[气泡参数](examples/jobs.json)。
+The CLI prints one JSON record per input. See the [schedule jobs](examples/schedule.json) for three independently calibrated table cells. The [chat jobs](examples/jobs.json) include an explicit punctuation comparison.
 
-## 适用范围
+## Supported inputs
 
-| 输入 | 建议 |
-|---|---|
-| 文档、表格、网页或应用截图 | 用 `scan` 和 `match` 按行或字段处理。当前字形匹配以微软雅黑、等宽中文和全角标点为主 |
-| 原尺寸深色微信单行气泡 | 先试 `auto`。预设针对气泡高 36 px、字宽 14 px、块宽约 9 px 的布局 |
-| 浅色、局部遮挡、多行、残留笔画 | 用 `scan` 检查，再按行校准 `match`。需要已知字距、基线、背景色或可用边缘 |
-| 缩放、JPEG 重压缩、混合字体和表情 | 可能完全无法匹配。只报告有证据的部分 |
-| 纯色覆盖、色块比单字更宽 | 无法从纯色区域取得原文字形。当前逐字求解器不支持超宽色块 |
+The general workflow targets fixed-width Chinese characters and full-width punctuation rendered in Microsoft YaHei. Use `scan` and configure `match` with measured coordinates. Only `auto` targets a specific dark WeChat layout with 36 px bubbles, 14 px glyphs and roughly 9 px blocks. See the [Chinese parameter guide](skills/mosaic-text-inference/references/matching.md).
 
-## 如何复核结果
+Font versions, rescaling, recompression and variable-width text can change the result or prevent matching entirely. Flat fills give no glyph evidence. Ties are marked with `□`. Never treat a candidate as proof of the original text.
 
-先看 `best_fit` 中的整句候选，再用 `alternatives_delta_sse` 找出换字后误差几乎不变的位置。把不同读法放进同一组 `candidates`，查看 `ranked` 中各自的误差。若根据语境改选另一句，应报告改选后那一句的分数。
+## Contributing
 
-完整参数见[本地像素匹配](skills/mosaic-text-inference/references/matching.md)。脚本只读用户指定的文件，不发网络请求。**向在线 Agent 发送图片时，附件和工具输出仍可能由平台处理。** 对保密要求高的文件，请只运行本地 CLI。不要在 Issue 或 PR 中提交真实聊天记录。
+See the [contribution guide](CONTRIBUTING.md) for tests and packaging, [AGENTS.md](AGENTS.md) for repository conventions, and [SECURITY.md](SECURITY.md) for private reports.
 
-## 参与项目
-
-- [SKILL.md](skills/mosaic-text-inference/SKILL.md) 定义触发条件和识别流程。
-- [AGENTS.md](AGENTS.md) 给维护仓库的编码代理说明目录、验证命令和隐私边界。
-- [CONTRIBUTING.md](CONTRIBUTING.md) 说明如何生成合成样例、运行测试和构建安装包。
-- [SECURITY.md](SECURITY.md) 说明如何私下报告安全问题。
-
-本项目采用 [MIT 许可证](LICENSE)。不包含字体文件，与微信、腾讯、微软或 OpenAI 无隶属关系。
+Released under the [MIT License](LICENSE).
