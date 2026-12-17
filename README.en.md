@@ -2,11 +2,31 @@
 
 [中文](README.md) · [Releases](https://github.com/Bryan-Cyf/mosaic-text-inference/releases/latest) · [Contributing](CONTRIBUTING.md)
 
-A Windows Agent Skill and Python CLI for **inferring Chinese text from pixelated chat screenshots**. It uses block colors and visible stroke fragments to rank possible readings locally. The Skill instructions and result templates are in Chinese.
+A general-purpose Agent Skill and Python CLI for **inferring pixelated Chinese text in images**. It uses block colors and visible stroke fragments to rank possible readings in documents, tables, web pages, app screens and chats. The Skill instructions and result templates are in Chinese.
+
+Use `scan` and `match` for text regions from any application. Matching requires a compatible font, text layout, color calibration and block grid. The optional `auto` command supports one specific chat layout.
 
 Use only your own images or material you have permission to audit. The local Python tools do not make network requests. An online agent may process your uploads and tool output. Use the standalone CLI for sensitive material. Never post private screenshots in issues.
 
-## Recognition example
+## Recognition examples
+
+### Tables with region-based matching
+
+| Pixelated image | Original for comparison |
+|:---:|:---:|
+| ![An event schedule with three pixelated fields](examples/schedule.png) | ![The original event schedule](examples/schedule-clear.png) |
+
+The [schedule jobs](examples/schedule.json) provide character counts, coordinates and color calibration for each cell. They contain no answers or candidate strings. Both images come from the [schedule generator](examples/make_schedule.py).
+
+| Field | Candidate | Mean absolute error (MAE) |
+|---|---|---:|
+| Topic | 城市摄影分享会 | 0.242 |
+| Venue | 市图书馆报告厅 | 0.217 |
+| Time | 周六下午两点半 | 0.312 |
+
+Each field uses 22 red-channel samples. Measure fresh coordinates and spacing for other images.
+
+### Chat with automatic bubble detection
 
 | Pixelated screenshot | Original for comparison |
 |:---:|:---:|
@@ -43,7 +63,7 @@ npx skills add Bryan-Cyf/mosaic-text-inference --skill mosaic-text-inference -a 
 
 Alternatively extract the release ZIP into your agent's skills directory, keeping the outer `mosaic-text-inference` folder (e.g. `~/.agents/skills/mosaic-text-inference/SKILL.md`). In either case, run `python -m pip install -r requirements.txt` **inside the installed Skill directory** using the interpreter your agent will call. Here is a sample prompt for a new session with an authorized screenshot.
 
-> Use $mosaic-text-inference to list candidate messages in reading order. Mark ambiguities and report per-message errors.
+> Use $mosaic-text-inference to infer the pixelated text in this image. Preserve the reading order and field labels. Mark ambiguities and report the error for each region.
 
 ## Run locally without an agent
 
@@ -54,13 +74,14 @@ python -m venv .venv
 $py = ".\.venv\Scripts\python.exe"
 $skill = "skills/mosaic-text-inference"
 & $py -m pip install -r "$skill/requirements.txt"
+& $py "$skill/scripts/mosaic.py" scan examples/schedule.png --box 122 59 221 77
+& $py "$skill/scripts/mosaic.py" match examples/schedule.png --jobs examples/schedule.json
 & $py "$skill/scripts/mosaic.py" auto examples/mosaic.png
-& $py "$skill/scripts/mosaic.py" scan examples/mosaic.png --box 64 29 163 47
 & $py "$skill/scripts/mosaic.py" match examples/mosaic.png --jobs examples/jobs.json
 ```
 
-The CLI prints one JSON record per input. `auto` targets a narrow dark WeChat layout with 36 px bubbles, 14 px glyphs and roughly 9 px blocks. For other layouts, use `scan` and configure `match` with measured coordinates. The [example jobs](examples/jobs.json) include an explicit punctuation comparison. See the [Chinese parameter guide](skills/mosaic-text-inference/references/matching.md).
+The CLI prints one JSON record per input. The general workflow targets fixed-width Chinese characters and full-width punctuation rendered in Microsoft YaHei. Use `scan` and configure `match` with measured coordinates. The [chat jobs](examples/jobs.json) include an explicit punctuation comparison. Only `auto` targets a specific dark WeChat layout with 36 px bubbles, 14 px glyphs and roughly 9 px blocks. See the [Chinese parameter guide](skills/mosaic-text-inference/references/matching.md).
 
-Font versions, rescaling, recompression and variable-width text can change the result or prevent matching entirely. Flat fills give no glyph evidence. Ties are marked with `□`. Never treat a candidate as proof of what someone said.
+Font versions, rescaling, recompression and variable-width text can change the result or prevent matching entirely. Flat fills give no glyph evidence. Ties are marked with `□`. Never treat a candidate as proof of the original text.
 
 [MIT](LICENSE) · [Security](SECURITY.md) · [Repository guidance](AGENTS.md)

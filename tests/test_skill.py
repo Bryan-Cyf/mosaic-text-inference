@@ -63,6 +63,31 @@ class TestSkill(unittest.TestCase):
         with Image.open(EXAMPLES / "clear.png") as image:
             self.assertEqual(list(mosaic.native_jobs(np.array(image))), [])
 
+    def test_schedule_has_independent_regions_without_chat_bubbles(self):
+        with Image.open(EXAMPLES / "schedule.png") as image:
+            pixels = np.array(image)
+        self.assertEqual(list(mosaic.native_jobs(pixels)), [])
+        jobs = json.loads((EXAMPLES / "schedule.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(jobs), 3)
+        for job in jobs:
+            self.assertTrue({"pattern", "candidates", "alphabet"}.isdisjoint(job))
+            x, y, cols, rows = job["grid"]
+            scan = mosaic.inspect(pixels, (x, y, x + cols * 9, y + rows * 9))
+            self.assertGreaterEqual(scan["x"]["gap_counts"][9], 8)
+            self.assertEqual(scan["y"]["jumps"], [y + 9])
+
+    @unittest.skipUnless(WINDOWS_FONT, "Requires DirectWrite and Microsoft YaHei")
+    def test_schedule_match(self):
+        sys.path.insert(0, str(EXAMPLES))
+        from make_schedule import build_schedule, FIELDS
+        jobs = json.loads((EXAMPLES / "schedule.json").read_text(encoding="utf-8"))
+        _, masked = build_schedule()
+        for job, (label, expected) in zip(jobs, FIELDS):
+            with self.subTest(field=label):
+                result = matching.match(np.asarray(masked), job)
+                self.assertEqual(result["blocks"], 22)
+                self.assertEqual(result["best_fit"]["text"], expected)
+
     def test_reject_flat_and_oversize_cells(self):
         plane = np.full((72, 72), 47)
         for cell in ([9, 9], [18, 18]):

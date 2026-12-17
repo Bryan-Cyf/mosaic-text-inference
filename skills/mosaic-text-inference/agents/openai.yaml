@@ -1,4 +1,4 @@
 interface:
-  display_name: "截图马赛克文字推断"
-  short_description: "按聊天顺序给出推测全文，逐条列出匹配误差、依据和存疑读法"
-  default_prompt: "用 $mosaic-text-inference 分析这些打码截图，先给推测全文，再用编号、误差、依据三列短表逐条复核，标出无法确认的字。"
+  display_name: "通用马赛克文字识别与推断"
+  short_description: "按原图版面推断被打码的中文，逐项列出匹配误差、依据和存疑读法"
+  default_prompt: "用 $mosaic-text-inference 推断图中被打码的文字，保留原有版面顺序，先给推测全文，再用编号、误差、依据三列短表逐项复核。"

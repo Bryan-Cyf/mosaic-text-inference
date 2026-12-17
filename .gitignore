@@ -42,3 +42,6 @@ outputs/
 !examples/clear.png
 !examples/mosaic.png
 !examples/jobs.json
+!examples/schedule.png
+!examples/schedule-clear.png
+!examples/schedule.json
