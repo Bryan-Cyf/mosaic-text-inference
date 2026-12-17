@@ -1,0 +1,5 @@
+[
+  {"profile": "dark14", "origin": [64, 44], "count": 7, "grid": [64, 29, 11, 2], "pitch": [8.996, 9], "offset": [0.4, 0]},
+  {"profile": "green14", "origin": [186, 98], "count": 7, "grid": [186, 83, 11, 2], "pitch": [8.996, 9], "offset": [0.316, 0], "candidates": ["好呀，几点见？", "好呀、几点见？"], "search": true},
+  {"profile": "dark14", "origin": [64, 152], "count": 7, "grid": [64, 137, 11, 2], "pitch": [8.996, 9], "offset": [0.4, 0]}
+]
