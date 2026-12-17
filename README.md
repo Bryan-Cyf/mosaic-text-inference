@@ -77,12 +77,14 @@ This run used Microsoft YaHei on Windows with 14 px glyphs. Each message contrib
 
 ## How it works
 
-**The solver works backward from the mosaic by simulating how each candidate would look after pixelation.** With block averaging, one 9 × 9 tile takes the mean color of 81 pixels. The characters `一` and `十` both have a horizontal stroke. On a light background, the extra vertical stroke in `十` darkens the tiles it crosses, helping the solver distinguish the two.
+The core idea is to **infer the most likely original text by modeling how pixelation produces a mosaic and minimizing pixel-level error**. The workflow combines image processing, font rendering, mathematical optimization and language reasoning.
+
+With block averaging, one 9 × 9 tile takes the mean color of 81 pixels. The characters `一` and `十` both have a horizontal stroke. On a light background, the extra vertical stroke in `十` darkens the tiles it crosses, helping the solver distinguish the two.
 
 1. **Grid detection.** Scan color transitions to estimate block spacing and alignment. Use the layout and visible text to establish glyph width and baseline.
 2. **Glyph rendering and area weighting.** [DirectWrite](skills/mosaic-text-inference/scripts/glyphs.py) renders 3,755 first-level GB2312 characters and punctuation by default. Each antialiased pixel contributes in proportion to its overlap with the tile.
 3. **Line search.** A 9 px tile can straddle two 14 px glyphs. The [solver](skills/mosaic-text-inference/scripts/matching.py) uses dynamic programming to combine their contributions and a KD-tree to accelerate nearest-neighbor queries. It minimizes the total squared error across the line.
-4. **Verification.** Where strokes remain visible, their pixel differences can also contribute to the score. Compare alternative readings under the same grid and flag close matches.
+4. **Pixel verification and language reasoning.** The solver can incorporate visible stroke fragments into its score. When candidates have similar errors, the agent uses context to assess the readings, then checks the full line against the same grid. Unresolved alternatives remain visible.
 
 ## Quick Start
 
